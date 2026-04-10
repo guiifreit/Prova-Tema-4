@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Luiz Guilherme - 24229773-2</title>
+</head>
+<style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: Arial, sans-serif;
+      background: linear-gradient(135deg, #f0f0f0 0%, #e8e8e8 100%);
+      color: #333;
+      padding: 20px;
+      margin: 0;
+    }
+
+    h1 {
+      text-align: center;
+      color: #2c3e50;
+      margin-bottom: 30px;
+      font-size: 28px;
+      
+      padding-bottom: 15px;
+    }
+
+    h2 {
+      color: #34495e;
+      font-size: 18px;
+      margin-top: 20px;
+      margin-bottom: 15px;
+      padding-left: 10px;
+    }
+
+    .card {
+      background: white;
+      border-radius: 5px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+      max-width: 600px;
+    }
+
+    label {
+      display: block;
+      font-size: 14px;
+      color: #555;
+      margin-top: 12px;
+      margin-bottom: 5px;
+      font-weight: 500;
+    }
+
+    input {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #bdc3c7;
+      border-radius: 4px;
+      font-size: 14px;
+      margin-bottom: 10px;
+    }
+
+    input:focus {
+      outline: none;
+      border-color: #3498db;
+      box-shadow: 0 0 5px rgba(52, 152, 219, 0.3);
+    }
+
+    button {
+      background-color: #3498db;
+      color: white;
+      padding: 10px 20px;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 14px;
+      margin-top: 10px;
+      margin-right: 8px;
+      transition: background-color 0.3s;
+    }
+
+    button:hover {
+      background-color: #2980b9;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: white;
+      margin-top: 15px;
+    }
+
+    table th {
+      background-color: #34495e;
+      color: white;
+      padding: 12px;
+      text-align: left;
+      font-weight: bold;
+    }
+
+    table td {
+      padding: 10px;
+      border-bottom: 1px solid #ecf0f1;
+    }
+
+    table tr:hover {
+      background-color: #f8f9fa;
+    }
+
+    #lista {
+      background: white;
+      padding: 15px;
+      border-radius: 4px;
+      margin-top: 15px;
+    }
+</style>
+
+<body>
+    <h1>Tema 4 - Computadores</h1>
+
+    <div class="card">
+        <h2>Adicionar computador</h2>
+        <label>Nome:</label>
+        <input type="text" id="nome" placeholder="Ex: Notebook Dell" />
+        <label>Cor:</label>
+        <input type="text" id="cor" placeholder="Ex: Preto" />
+        <label>Data de Fabricação:</label>
+        <input type="number" id="ano" placeholder="Ex: 2023" />
+        <button onclick="criar()">Cadastrar</button>
+    </div>
+
+    <div class="card">
+        <h2>Editar Computador</h2>
+        <label>ID:</label>
+        <input type="number" id="edit-id" />
+        <label>Novo Nome:</label>
+        <input type="text" id="edit-nome" />
+        <label>Nova Cor:</label>
+        <input type="text" id="edit-cor" />
+        <label>Novo Ano:</label>
+        <input type="number" id="edit-ano" />
+        <button onclick="atualizar()">Salvar Alterações</button>
+    </div>
+
+    <div class="card">
+        <h2>Adicionar Periférico</h2>
+        <label>ID do Computador:</label>
+        <input type="number" id="per-comp-id" />
+        <label>Nome do Periférico:</label>
+        <input type="text" id="per-nome" />
+        <button onclick="addPeriferico()">Adicionar</button>
+    </div>
+
+    <div class="card">
+        <h2>Lista de Computadores</h2>
+        <button onclick="listar()">Atualizar Lista</button>
+        <div id="lista">Clique em "Atualizar Lista" para carregar.</div>
+    </div>
+ 
+    <script>
+    const API = 'http://localhost:3000';
+ 
+    async function listar() {
+      const r = await fetch(`${API}/computadores`);
+      const dados = await r.json();
+      const div = document.getElementById('lista');
+ 
+      if (dados.length === 0) {
+        div.innerHTML = 'Nenhum computador cadastrado.';
+        return;
+      }
+ 
+      let html = '<table border="1" cellpadding="6">';
+      html += '<tr><th>ID</th><th>Nome</th><th>Cor</th><th>Ano</th><th>Periféricos</th><th>Ações</th></tr>';
+ 
+      for (const c of dados) {
+        const pers = c.perifericos.map(p =>
+          `${p.nome} <button onclick="removePeriferico(${p.id})">Remover</button>`
+        ).join(', ') || 'nenhum';
+ 
+        html += `<tr>
+          <td>${c.id}</td>
+          <td>${c.nome}</td>
+          <td>${c.cor}</td>
+          <td>${c.datafabricacao}</td>
+          <td>${pers}</td>
+          <td><button onclick="deletar(${c.id})">Deletar</button></td>
+        </tr>`;
+      }
+ 
+      html += '</table>';
+      div.innerHTML = html;
+    }
+ 
+    async function criar() {
+      const nome = document.getElementById('nome').value;
+      const cor  = document.getElementById('cor').value;
+      const ano  = document.getElementById('ano').value;
+ 
+      const r = await fetch(`${API}/computadores`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ nome, cor, dataFabricacao: ano })
+      });
+ 
+      if (r.ok) {
+        alert('Computador cadastrado!');
+        listar();
+      } else {
+        alert('Erro ao cadastrar.');
+      }
+    }
+ 
+    async function atualizar() {
+      const id   = document.getElementById('edit-id').value;
+      const nome = document.getElementById('edit-nome').value;
+      const cor  = document.getElementById('edit-cor').value;
+      const ano  = document.getElementById('edit-ano').value;
+ 
+      const r = await fetch(`${API}/computadores/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ nome, cor, dataFabricacao: ano })
+      });
+ 
+      if (r.ok) {
+        alert('Atualizado!');
+        listar();
+      } else {
+        alert('Erro ao atualizar.');
+      }
+    }
+ 
+    async function deletar(id) {
+      if (!confirm('Deletar computador ' + id + '?')) return;
+ 
+      const r = await fetch(`${API}/computadores/${id}`, { method: 'DELETE' });
+ 
+      if (r.ok) {
+        alert('Deletado!');
+        listar();
+      } else {
+        alert('Erro ao deletar.');
+      }
+    }
+ 
+    async function addPeriferico() {
+      const compId = document.getElementById('per-comp-id').value;
+      const nome   = document.getElementById('per-nome').value;
+ 
+      const r = await fetch(`${API}/computadores/${compId}/perifericos`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ nome })
+      });
+ 
+      if (r.ok) {
+        alert('Periférico adicionado!');
+        listar();
+      } else {
+        alert('Erro. Verifique o ID do computador.');
+      }
+    }
+ 
+    async function removePeriferico(id) {
+      await fetch(`${API}/perifericos/${id}`, { method: 'DELETE' });
+      alert('Periférico removido!');
+      listar();
+    }
+ 
+    listar();
+  </script>
+
+</body>
+
+</html>
